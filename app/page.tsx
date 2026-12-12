@@ -36,7 +36,8 @@ export default function Home() {
   const [inHub, setInHub] = useState(false);
   const cfg = useMemo(() => engineConfig(settings), [settings]);
 
-  useEffect(() => setInHub(window.location.pathname.includes('/sa-hub/')), []);
+  // Show the back link only when opened directly (inside the SA Hub iframe the hub has its own).
+  useEffect(() => setInHub(window.location.pathname.includes('/sa-hub/') && window.self === window.top), []);
 
   // An untouched form follows the shared defaults (also when they change in the other app).
   useEffect(() => {

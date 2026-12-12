@@ -1,0 +1,12 @@
+name = "wj-loan-screening"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ALLOWED_ORIGINS = "https://mohdridzuan87.github.io,http://localhost:3457,http://localhost:3000"
+ANTHROPIC_MODEL = "claude-sonnet-5-5"
+
+# Secrets (set with `npx wrangler secret put <NAME>`, never committed):
+#   ANTHROPIC_API_KEY  - Claude API key
+#   APP_ACCESS_CODE    - code the app sends in X-Access-Code

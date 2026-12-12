@@ -2,6 +2,7 @@
 import { Car, ShieldCheck, Sparkles } from 'lucide-react';
 import type { EmploymentType, LoanSetup, Tenure } from '@/types/financial';
 import { hpMonthly } from '@/lib/scoringEngine';
+import { groupModels, modelOf, type PriceList } from '@/lib/vehicleModels';
 import { rm } from '@/lib/format';
 import { Card, MoneyInput, Segmented } from './ui';
 
@@ -9,16 +10,33 @@ export function Step1Setup({
   setup,
   onChange,
   defaultDownPct,
+  prices,
   onLoadSample,
   onNext,
 }: {
   setup: LoanSetup;
   defaultDownPct: number;
+  prices: PriceList;
   onChange: (s: LoanSetup) => void;
   onLoadSample: () => void;
   onNext: () => void;
 }) {
   const set = <K extends keyof LoanSetup>(k: K, v: LoanSetup[K]) => onChange({ ...setup, [k]: v });
+  const groups = groupModels(prices.byGrade);
+  const model = setup.vehicleName ? modelOf(setup.vehicleName) : '';
+  const variants = groups.find((g) => g.model === model)?.variants ?? [];
+  const pickVariant = (name: string) => {
+    const price = prices.byGrade[name];
+    if (!price) return onChange({ ...setup, vehicleName: undefined });
+    const prevAuto = Math.round((setup.vehiclePrice * defaultDownPct) / 100);
+    const keepAuto = setup.downPayment === 0 || setup.downPayment === prevAuto;
+    onChange({
+      ...setup,
+      vehicleName: name,
+      vehiclePrice: price,
+      downPayment: keepAuto ? Math.round((price * defaultDownPct) / 100) : setup.downPayment,
+    });
+  };
   const principal = Math.max(0, setup.vehiclePrice - setup.downPayment);
   const monthly = hpMonthly(principal, setup.interestRate, setup.tenureYears);
   const valid =
@@ -36,7 +54,43 @@ export function Step1Setup({
 
       <Card title="Car & Loan Setup" icon={<Car className="h-5 w-5 text-brand-600" />}>
         <div className="space-y-4">
-          <MoneyInput label="Vehicle Price" value={setup.vehiclePrice} step={1000} onChange={(v) => set('vehiclePrice', v)} />
+          <div className="space-y-2">
+            <span className="block text-sm font-medium text-slate-700">Toyota Model</span>
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                aria-label="Model"
+                value={model}
+                onChange={(e) => {
+                  const g = groups.find((x) => x.model === e.target.value);
+                  if (g) pickVariant(g.variants[0].name);
+                  else onChange({ ...setup, vehicleName: undefined });
+                }}
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
+              >
+                <option value="">Select model...</option>
+                {groups.map((g) => (
+                  <option key={g.model} value={g.model}>{g.model}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Variant"
+                value={setup.vehicleName ?? ''}
+                disabled={!variants.length}
+                onChange={(e) => pickVariant(e.target.value)}
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm disabled:bg-slate-100"
+              >
+                <option value="">{variants.length ? 'Select variant...' : 'Variant'}</option>
+                {variants.map((v) => (
+                  <option key={v.name} value={v.name}>{v.name.slice(model.length).trim() || v.name} - {rm(v.price)}</option>
+                ))}
+              </select>
+            </div>
+            <p className="text-xs text-slate-500">
+              OTR price list from the Toyota loan calculator ({prices.source === 'live' ? 'live' : prices.source === 'cache' ? 'saved copy' : 'built-in copy'}
+              {prices.updatedAt ? `, updated ${prices.updatedAt}` : ''}). You can still type any price below.
+            </p>
+          </div>
+          <MoneyInput label="Vehicle Price" value={setup.vehiclePrice} step={1000} onChange={(v) => onChange({ ...setup, vehiclePrice: v, vehicleName: v === (prices.byGrade[setup.vehicleName ?? ''] ?? -1) ? setup.vehicleName : undefined })} />
           <div>
             <MoneyInput
               label="Down Payment"

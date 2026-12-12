@@ -29,7 +29,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  defaultInterestRate: 3.2,
+  defaultInterestRate: 2.5,
   defaultTenure: 9,
   defaultDownPct: 10,
   bankDsrLimit: DEFAULT_ENGINE.bankDsrLimit,
@@ -78,7 +78,7 @@ export function useSettings(): [AppSettings, (patch: Partial<AppSettings>) => vo
 
   const update = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
-      const next = { ...prev, ...patch, updatedAt: Date.now() };
+      const next = { ...prev, ...patch, updatedAt: patch.updatedAt ?? Date.now() };
       window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       return next;
     });

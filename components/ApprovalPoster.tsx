@@ -130,7 +130,7 @@ export function ApprovalPoster({
               <div className="flex flex-1 flex-col gap-10 px-16 py-12">
                 {/* Loan facts */}
                 <div className="grid grid-cols-2 gap-x-10 gap-y-6 text-[30px]">
-                  <Fact label="Vehicle Price" value={rm(setup.vehiclePrice)} />
+                  <Fact label={setup.vehicleName ?? "Vehicle Price"} value={rm(setup.vehiclePrice)} />
                   <Fact label="Down Payment" value={rm(scenario.downPayment)} />
                   <Fact label="Tenure" value={`${scenario.tenureYears} years${scenario.useEzBeli ? ' · EZ Beli' : ''}`} />
                   <Fact label={scenario.useEzBeli ? 'Est. Instalment (Yr 1–3)' : 'Est. Monthly Instalment'} value={`${rm(inst)}/mo`} accent />

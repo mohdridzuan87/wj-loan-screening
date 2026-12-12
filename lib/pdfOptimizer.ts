@@ -5,7 +5,7 @@
  */
 import { PDFDocument } from 'pdf-lib';
 
-export type DocKind = 'payslip' | 'bank_statement' | 'ctos';
+export type DocKind = 'payslip' | 'bank_statement' | 'ctos' | 'combined';
 
 export interface OptimizedDoc {
   kind: DocKind;
@@ -18,6 +18,7 @@ export interface OptimizedDoc {
 export const MAX_BANK_PAGES = 12;
 export const MAX_PAYSLIP_PAGES = 6;
 export const MAX_CTOS_PAGES = 10;
+export const MAX_COMBINED_PAGES = 30;
 export const IMAGE_MAX_WIDTH = 1400;
 export const IMAGE_QUALITY = 0.75;
 
@@ -85,6 +86,8 @@ const firstN = (n: number) => (count: number) =>
   Array.from({ length: Math.min(n, count) }, (_, i) => i);
 
 export interface OptimizeInput {
+  /** One combined PDF (payslips + bank statements + CTOS together). */
+  combined?: File[];
   payslips: File[];
   bankStatements: File[];
   ctos: File | null;
@@ -95,6 +98,28 @@ export async function optimizeDocuments(
   onProgress?: (msg: string) => void,
 ): Promise<OptimizedDoc[]> {
   const docs: OptimizedDoc[] = [];
+
+  // Single combined file: keep every page up to the cap; if longer, keep the first and last halves
+  // (payslips usually come first, the CTOS report last).
+  if (input.combined?.length) {
+    const pdfs = input.combined.filter(isPdf);
+    if (pdfs.length) {
+      onProgress?.('Optimizing combined PDF...');
+      const half = MAX_COMBINED_PAGES / 2;
+      const pick = (n: number) =>
+        n <= MAX_COMBINED_PAGES
+          ? Array.from({ length: n }, (_, i) => i)
+          : [...Array.from({ length: half }, (_, i) => i), ...Array.from({ length: half }, (_, i) => n - half + i)];
+      const merged = await mergePdfs(pdfs, pick, MAX_COMBINED_PAGES);
+      if (merged) docs.push({ kind: 'combined', mediaType: 'application/pdf', label: 'All-in-one PDF', ...merged });
+    }
+    for (const [i, img] of input.combined.filter(isImage).slice(0, 10).entries()) {
+      onProgress?.(`Resizing page photo ${i + 1}...`);
+      docs.push({ kind: 'combined', mediaType: 'image/jpeg', label: `Document photo ${i + 1}`, data: await optimizeImage(img) });
+    }
+    onProgress?.('Ready for AI Analysis');
+    return docs;
+  }
 
   // Payslips: PDFs merged (capped), photos resized individually.
   const payslipPdfs = input.payslips.filter(isPdf);

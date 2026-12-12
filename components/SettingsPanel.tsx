@@ -3,6 +3,7 @@ import { RefreshCw, Settings, X } from 'lucide-react';
 import type { Tenure } from '@/types/financial';
 import type { AppSettings } from '@/lib/settings';
 import { MoneyInput, Segmented } from './ui';
+import { GoogleSyncCard } from './GoogleSyncCard';
 
 export function SettingsPanel({
   settings,
@@ -32,6 +33,7 @@ export function SettingsPanel({
         </p>
 
         <div className="space-y-4">
+          <GoogleSyncCard settings={settings} onChange={onChange} />
           <p className="text-xs font-bold uppercase tracking-wide text-slate-500">New applicant defaults</p>
           <MoneyInput label="Default Interest Rate (flat % p.a.)" prefix="%" step={0.05} value={settings.defaultInterestRate} onChange={(v) => onChange({ defaultInterestRate: v })} />
           <MoneyInput label="Default Down Payment (% of price)" prefix="%" step={1} value={settings.defaultDownPct} onChange={(v) => onChange({ defaultDownPct: Math.min(90, v) })} />

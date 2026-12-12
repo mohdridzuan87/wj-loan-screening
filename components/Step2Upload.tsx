@@ -4,9 +4,11 @@ import { CheckCircle2, FileText, Loader2, Upload, X, Zap } from 'lucide-react';
 import type { AnalyzeResponse, EmploymentType } from '@/types/financial';
 import { optimizeDocuments, payloadSizeKb, type OptimizedDoc } from '@/lib/pdfOptimizer';
 import { SAMPLE_ANALYSIS } from '@/lib/sampleData';
-import { Card, MoneyInput, Toggle } from './ui';
+import { Card, MoneyInput, Segmented, Toggle } from './ui';
 
 export interface UploadState {
+  mode: 'single' | 'separate'; // single = one combined PDF
+  combined: File[];
   payslips: File[];
   bankStatements: File[];
   ctos: File | null;
@@ -99,8 +101,9 @@ export function Step2Upload({
     onUploadChange({ ...upload, [k]: v });
   };
 
-  const hasDocs = upload.payslips.length > 0 || upload.bankStatements.length > 0;
-  const ctosOk = upload.noCtos || upload.ctos !== null;
+  const single = upload.mode === 'single';
+  const hasDocs = single ? upload.combined.length > 0 : upload.payslips.length > 0 || upload.bankStatements.length > 0;
+  const ctosOk = single || upload.noCtos || upload.ctos !== null;
   const canAnalyze = sampleMode || (hasDocs && ctosOk);
 
   async function analyze() {
@@ -118,7 +121,9 @@ export function Step2Upload({
         return;
       }
       const docs = await optimizeDocuments(
-        { payslips: upload.payslips, bankStatements: upload.bankStatements, ctos: upload.noCtos ? null : upload.ctos },
+        single
+          ? { combined: upload.combined, payslips: [], bankStatements: [], ctos: null }
+          : { payslips: upload.payslips, bankStatements: upload.bankStatements, ctos: upload.noCtos ? null : upload.ctos },
         setStatus,
       );
       setOptimized(docs);
@@ -132,7 +137,7 @@ export function Step2Upload({
         body: JSON.stringify({
           applicantType,
           pdpaConsent: true,
-          manualCommitments: upload.noCtos ? upload.manualCommitments : null,
+          manualCommitments: !single && upload.noCtos ? upload.manualCommitments : null,
           documents: docs.map(({ kind, mediaType, data, label }) => ({ kind, mediaType, data, label })),
         }),
       });
@@ -158,6 +163,28 @@ export function Step2Upload({
 
       <Card title="Upload Documents" icon={<Upload className="h-5 w-5 text-brand-600" />}>
         <div className="space-y-3">
+          <Segmented<'single' | 'separate'>
+            value={upload.mode}
+            onChange={(v) => set('mode', v)}
+            options={[
+              { value: 'single', label: 'One PDF (all-in-one)' },
+              { value: 'separate', label: 'Separate files' },
+            ]}
+          />
+          {single && (
+            <>
+              <FileSlot
+                title="All documents in one PDF"
+                sub="Payslips + bank statements + CTOS / CCRIS together, in any order. Up to 30 pages are read (if longer, the first and last 15)."
+                files={upload.combined}
+                multiple
+                onAdd={(f) => set('combined', [...upload.combined, ...f])}
+                onRemove={(i) => set('combined', upload.combined.filter((_, j) => j !== i))}
+              />
+              <p className="text-xs text-slate-500">No CTOS in the file? The AI will treat commitments as unknown; switch to Separate files to enter them manually.</p>
+            </>
+          )}
+          {!single && <>
           <FileSlot
             title="1. Payslips — latest 3 months"
             sub="PDF or clear JPG/PNG photos"
@@ -198,6 +225,7 @@ export function Step2Upload({
               hint="Housing, car, personal loans, PTPTN + 5% of credit card outstanding"
             />
           )}
+          </>}
         </div>
       </Card>
 
@@ -235,7 +263,7 @@ export function Step2Upload({
           {busy ? 'Analyzing…' : 'Optimize & Analyze'}
         </button>
       </div>
-      {!canAnalyze && <p className="text-center text-xs text-slate-500">Upload payslips or bank statements, and a CTOS report (or tick the toggle).</p>}
+      {!canAnalyze && <p className="text-center text-xs text-slate-500">Upload your PDF (or payslips / bank statements and a CTOS report, or tick the toggle).</p>}
     </div>
   );
 }

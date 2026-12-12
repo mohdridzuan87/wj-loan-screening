@@ -2,10 +2,11 @@ import type { AnalyzeResponse, LoanSetup } from '@/types/financial';
 
 /** Demo applicant: confirmed executive in Shah Alam buying a Corolla Cross. */
 export const SAMPLE_SETUP: LoanSetup = {
-  vehiclePrice: 135800,
-  downPayment: 13580,
-  tenureYears: 7,
-  interestRate: 3.2,
+  vehicleName: 'Corolla Cross 1.8V AT',
+  vehiclePrice: 133800,
+  downPayment: 13380,
+  tenureYears: 9,
+  interestRate: 2.5,
   applicantType: 'salaried',
   pdpaConsent: true,
 };

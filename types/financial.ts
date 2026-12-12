@@ -52,6 +52,7 @@ export type Tenure = 5 | 7 | 9;
 
 export interface LoanSetup {
   vehiclePrice: number;
+  vehicleName?: string; // picked from the model list (undefined = manual price)
   downPayment: number;
   tenureYears: Tenure;
   interestRate: number; // flat % p.a.

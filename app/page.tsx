@@ -8,6 +8,7 @@ import { Step1Setup } from '@/components/Step1Setup';
 import { Step2Upload, type UploadState } from '@/components/Step2Upload';
 import { Step3Review } from '@/components/Step3Review';
 import { Step4Dashboard } from '@/components/Step4Dashboard';
+import { usePriceList } from '@/lib/vehicleModels';
 import { SettingsPanel } from '@/components/SettingsPanel';
 
 const STEPS = ['Car & Loan', 'Documents', 'Review', 'Results'];
@@ -22,7 +23,7 @@ const setupFrom = (s: AppSettings): LoanSetup => ({
   pdpaConsent: false,
 });
 
-const EMPTY_UPLOAD: UploadState = { payslips: [], bankStatements: [], ctos: null, noCtos: false, manualCommitments: 0 };
+const EMPTY_UPLOAD: UploadState = { mode: 'single', combined: [], payslips: [], bankStatements: [], ctos: null, noCtos: false, manualCommitments: 0 };
 
 export default function Home() {
   const [settings, updateSettings, resetSettings] = useSettings();
@@ -34,6 +35,7 @@ export default function Home() {
   const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
   const [sampleMode, setSampleMode] = useState(false);
   const [inHub, setInHub] = useState(false);
+  const prices = usePriceList();
   const cfg = useMemo(() => engineConfig(settings), [settings]);
 
   // Show the back link only when opened directly (inside the SA Hub iframe the hub has its own).
@@ -107,6 +109,7 @@ export default function Home() {
               setTouched(true);
               setSetup(s);
             }}
+            prices={prices}
             onLoadSample={() => {
               setSetup(SAMPLE_SETUP);
               setTouched(true);

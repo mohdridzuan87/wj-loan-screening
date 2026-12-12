@@ -15,7 +15,7 @@ const MAX_TOTAL_BASE64 = 24 * 1024 * 1024; // ~18 MB decoded, under the 32 MB re
 /* ---------- Request validation ---------- */
 
 const DocSchema = z.object({
-  kind: z.enum(['payslip', 'bank_statement', 'ctos']),
+  kind: z.enum(['payslip', 'bank_statement', 'ctos', 'combined']),
   mediaType: z.enum(['application/pdf', 'image/jpeg']),
   data: z.string().min(1).regex(/^[A-Za-z0-9+/=]+$/, 'data must be base64'),
   label: z.string().max(120).optional(),
@@ -76,6 +76,7 @@ Rules:
 - Bank statements: averageEndMonthBalance = average closing balance per month. salaryCreditedMatchesPayslip = whether the salary credit is within ~5% of payslip net pay. unlistedRecurringDebitsMonthly = recurring debits that look like loan or financing repayments (car, personal loan, BNPL, insurance financing, standing instructions) and are NOT already deducted on the payslip.
 - Red flags: returned/dishonoured cheques ("CHQ RETURN", "IBG REJECT" due to insufficient funds); gambling sites, lottery, or transfers to apparent unlicensed money lenders; frequent overdraft or balances near zero before payday.
 - CTOS/CCRIS: existingMonthlyCommitments = sum of monthly instalments of all facilities (housing, hire purchase, personal loans, PTPTN if listed) plus 5% of total credit card outstanding. maxArrearsInLast12Months = highest number of months in arrears in the last 12 months (0,1,2,3; use 3 for 3 or more). hasSpecialAttentionAccount = true for SAA, AKPK, legal action, bankruptcy, or Trade Referee (TR) adverse entries. hasCcrisHistory = false only if the report shows no credit facilities at all. ctosScore = the CTOS score (300–850), null if no CTOS report.
+- A document of type "combined" is ONE file holding several sections (typically payslips, then bank statements, then a CTOS/CCRIS credit report, in any order). Identify each section yourself and apply the matching rules above; sections may be missing.
 - If no credit report is provided, set existingMonthlyCommitments to 0, ctosScore null, hasCcrisHistory true, arrears 0, SAA false; the app uses a manual figure instead.
 - selfEmployed.averageMonthlyInflows = average monthly total credits on the bank statements (exclude transfers between the applicant's own accounts). declaredNetIncomeMonthly = annual net income from tax documents (Form B/BE, EA) divided by 12, else null.
 - notes: up to 5 short notes on anything ambiguous or assumptions you made. Do not include names, IC numbers, or account numbers.`;
